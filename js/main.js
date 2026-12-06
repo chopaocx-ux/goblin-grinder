@@ -3,7 +3,7 @@ import { loadAssets } from "./assets.js";
 import { clearSave, loadSave, writeSave } from "./save.js";
 import { createRenderer } from "./render.js";
 import { createUi } from "./ui.js";
-import { applySave, createWorld, snapshot } from "./world.js";
+import { applySave, createWorld, ROOM_SIZE, snapshot } from "./world.js";
 
 const frame = document.querySelector("#frame");
 const arena = document.querySelector("#arena");
@@ -79,10 +79,28 @@ function layout() {
   if (burst.top < rect.bottom && burst.bottom > rect.top && burst.left < rect.right) {
     bottomUi = Math.max(bottomUi, rect.bottom - burst.top + 8);
   }
+  const side = Math.min(rect.width - 16, rect.height - topUi - bottomUi);
+  if (side < 64) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   renderer.resize(rect.width, rect.height, dpr);
-  world.setSize(rect.width, rect.height, { topUi, bottomUi });
+  renderer.setView((rect.width - side) / 2, topUi + (rect.height - topUi - bottomUi - side) / 2, side / ROOM_SIZE);
+  world.setSize();
 }
+
+function preventGesture(e) {
+  e.preventDefault();
+}
+
+document.addEventListener("gesturestart", preventGesture, { passive: false });
+document.addEventListener("gesturechange", preventGesture, { passive: false });
+document.addEventListener("gestureend", preventGesture, { passive: false });
+document.addEventListener(
+  "touchmove",
+  (e) => {
+    if (e.touches.length > 1) e.preventDefault();
+  },
+  { passive: false },
+);
 
 const ro = new ResizeObserver(() => layout());
 ro.observe(arena);

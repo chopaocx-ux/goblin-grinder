@@ -19,6 +19,8 @@ html, body {
     radial-gradient(circle at 50% 40%, #2a1814 0%, var(--bg) 58%);
   color: var(--ink);
   overflow: hidden;
+  touch-action: manipulation;
+  overscroll-behavior: none;
 }
 
 body {
@@ -159,6 +161,9 @@ button, input { font-family: inherit; }
   pointer-events: auto;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background:
     linear-gradient(180deg, rgba(42, 24, 18, 0.97), rgba(14, 9, 8, 0.96));
   border: 2px solid #e6b34d;
@@ -168,6 +173,7 @@ button, input { font-family: inherit; }
 
 #shop h2 {
   margin: 0;
+  flex-shrink: 0;
   padding: 10px 10px 8px;
   font-size: 16px;
   font-weight: 400;
@@ -189,13 +195,17 @@ button, input { font-family: inherit; }
 }
 
 #shop-list {
+  flex: 1;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   display: flex;
   flex-direction: column;
   gap: 6px;
   touch-action: pan-y;
   min-height: 0;
+  min-width: 0;
+  -webkit-overflow-scrolling: touch;
 }
 
 .up {
@@ -401,22 +411,38 @@ button, input { font-family: inherit; }
     height: 100dvh;
     box-shadow: none;
   }
-  #arena { inset: 0 0 38% 0; }
+  #arena { inset: 0 0 40% 0; }
   #shop {
     left: 0;
     top: auto;
     bottom: 0;
     width: 100%;
-    height: 34%;
+    height: 36%;
+    padding-bottom: env(safe-area-inset-bottom);
   }
-  #shop-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
-  .up { min-width: 148px; }
+  #shop-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: minmax(68px, auto);
+    align-content: start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  .up { min-width: 0; }
   #stats { width: 46%; height: 7%; }
   #wave { left: 8%; top: 13%; width: 60%; }
   #menu-btn { left: auto; right: 2%; top: 5%; width: 48px; height: 48px; }
-  #boss { left: 8%; top: auto; bottom: 40%; width: 84%; height: 28px; }
-  #burst { left: 10%; top: auto; bottom: 35%; width: 80%; height: 22px; }
+  #boss { left: 8%; top: auto; bottom: calc(36% + 36px); width: 84%; height: 28px; }
+  #burst { left: 10%; top: auto; bottom: calc(36% + 8px); width: 80%; height: 22px; }
   #combo { left: auto; right: 4%; top: 22%; width: auto; height: auto; }
+}
+
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  #shop { top: 10%; height: 88%; }
+  #shop h2 { padding: 6px 8px 4px; font-size: 14px; }
+  #shop-list { gap: 4px; padding: 4px; }
+  .up { min-height: 0; padding: 4px 6px 4px 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

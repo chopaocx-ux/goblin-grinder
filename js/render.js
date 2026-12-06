@@ -1,5 +1,6 @@
 import { assets } from "./assets.js";
 import { GOBLINS } from "./content.js";
+import { ROOM_SIZE } from "./world.js";
 
 /** 南向き静止画の不透明部分がキャンバス幅に占める割合。当たり円の直径に体の幅を合わせる。 */
 const BODY = {
@@ -16,35 +17,45 @@ export function createRenderer(canvas, stainCanvas) {
   const ctx = canvas.getContext("2d");
   const stain = stainCanvas.getContext("2d");
   let dpr = 1;
+  let cssW = 1;
+  let cssH = 1;
+  let viewX = 0;
+  let viewY = 0;
+  let viewS = 1;
   let floorPattern = null;
   let floorSrc = null;
-  const scratch = document.createElement("canvas");
-  const sctx = scratch.getContext("2d");
 
   function resize(w, h, nextDpr) {
+    cssW = w;
+    cssH = h;
     dpr = nextDpr;
-    const pw = Math.max(1, Math.round(w * dpr));
-    const ph = Math.max(1, Math.round(h * dpr));
-    if (stainCanvas.width && (stainCanvas.width !== pw || stainCanvas.height !== ph)) {
-      const keep = document.createElement("canvas");
-      keep.width = stainCanvas.width;
-      keep.height = stainCanvas.height;
-      keep.getContext("2d").drawImage(stainCanvas, 0, 0);
-      stainCanvas.width = pw;
-      stainCanvas.height = ph;
-      stain.setTransform(1, 0, 0, 1, 0, 0);
-      stain.drawImage(keep, 0, 0, pw, ph);
-    } else {
-      stainCanvas.width = pw;
-      stainCanvas.height = ph;
-    }
-    canvas.width = pw;
-    canvas.height = ph;
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    stain.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
+    const stainPx = Math.max(1, Math.round(ROOM_SIZE * dpr));
+    if (stainCanvas.width !== stainPx || stainCanvas.height !== stainPx) {
+      const keep = stainCanvas.width ? document.createElement("canvas") : null;
+      if (keep) {
+        keep.width = stainCanvas.width;
+        keep.height = stainCanvas.height;
+        keep.getContext("2d").drawImage(stainCanvas, 0, 0);
+      }
+      stainCanvas.width = stainPx;
+      stainCanvas.height = stainPx;
+      stain.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (keep) stain.drawImage(keep, 0, 0, stainPx, stainPx);
+    } else {
+      stain.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
     stain.imageSmoothingEnabled = false;
     floorPattern = null;
+  }
+
+  function setView(x, y, scale) {
+    viewX = x;
+    viewY = y;
+    viewS = scale > 0 ? scale : 1;
   }
 
   function pattern() {
@@ -57,27 +68,38 @@ export function createRenderer(canvas, stainCanvas) {
   }
 
   function draw(world) {
-    const { w, h, room } = world;
-    if (w < 2 || h < 2) return;
+    const { room } = world;
+    if (cssW < 2 || cssH < 2) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, cssW, cssH);
 
     const mag = world.settings.shake ? world.shake * world.shake * 16 : 0;
     if (mag > 0.2) {
-      const ox = Math.sin(world.time * 47) * mag;
-      const oy = Math.cos(world.time * 41) * mag;
-      ctx.translate(ox, oy);
+      ctx.translate(Math.sin(world.time * 47) * mag, Math.cos(world.time * 41) * mag);
     }
 
-    paintMargin(ctx, w, h, room);
+    const roomScreen = viewS * (room.r - room.l);
+    paintMargin(ctx, cssW, cssH, viewX + roomScreen / 2, viewY + roomScreen / 2);
+    ctx.translate(viewX, viewY);
+    ctx.scale(viewS, viewS);
     paintFloor(ctx, room);
     consumeStains(world);
     ctx.save();
     ctx.beginPath();
     ctx.rect(room.l, room.t, room.r - room.l, room.b - room.t);
     ctx.clip();
-    ctx.drawImage(stainCanvas, 0, 0, stainCanvas.width, stainCanvas.height, 0, 0, w, h);
+    ctx.drawImage(
+      stainCanvas,
+      0,
+      0,
+      stainCanvas.width,
+      stainCanvas.height,
+      room.l,
+      room.t,
+      room.r - room.l,
+      room.b - room.t,
+    );
     for (const p of world.particles) if (p.kind === "dust") drawParticle(ctx, p);
     for (const g of world.goblins) drawGoblin(ctx, g);
     for (const saw of world.saws) drawSaw(ctx, saw, world);
@@ -124,20 +146,13 @@ export function createRenderer(canvas, stainCanvas) {
     stain.restore();
   }
 
-  return { resize, draw };
+  return { resize, setView, draw };
 }
 
-function paintMargin(ctx, w, h, room) {
+function paintMargin(ctx, w, h, cx, cy) {
   ctx.fillStyle = "#14100e";
   ctx.fillRect(0, 0, w, h);
-  const g = ctx.createRadialGradient(
-    (room.l + room.r) / 2,
-    (room.t + room.b) / 2,
-    20,
-    (room.l + room.r) / 2,
-    (room.t + room.b) / 2,
-    Math.max(w, h) * 0.7,
-  );
+  const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(w, h) * 0.7);
   g.addColorStop(0, "#221c18");
   g.addColorStop(1, "#0c0908");
   ctx.fillStyle = g;

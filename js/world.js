@@ -13,6 +13,9 @@ import {
 import { GOBLINS, goblinStats, rollGoblin } from "./content.js";
 import { bounceCircles, clampSpeed, collideWalls, separateCircles, setSpeed } from "./physics.js";
 
+/** 画面の縦横で難易度が変わらないよう、部屋はこの論理ピクセルで固定し、描画時に画面へ収める。 */
+export const ROOM_SIZE = 560;
+
 const BLOOD = ["#6e1018", "#9d1820", "#d3222c", "#ff5a62"];
 const SPARK = ["#fff4cc", "#ffd56a", "#ffe9a8", "#ffffff"];
 const DUST = ["#4a3e34", "#6b5a48", "#3a312a", "#7d6a56"];
@@ -62,15 +65,13 @@ export function createWorld(bus) {
     boss: null,
   };
 
-  world.setSize = (w, h, ui) => {
+  world.setSize = () => {
     const prev = world.started ? { ...world.room } : null;
-    world.w = w;
-    world.h = h;
-    world.room = squareRoom(w, h, ui);
-    if (prev && prev.r > prev.l) {
-      rescale(world, prev);
-    }
-    if (!world.started && world.room.r - world.room.l > 120) {
+    world.w = ROOM_SIZE;
+    world.h = ROOM_SIZE;
+    world.room = { l: 0, t: 0, r: ROOM_SIZE, b: ROOM_SIZE };
+    if (prev && prev.r > prev.l) rescale(world, prev);
+    if (!world.started) {
       world.started = true;
       openRoom(world);
     }
@@ -220,20 +221,6 @@ export function snapshot(world) {
 
 function clamp01(v) {
   return Math.max(0, Math.min(1, Number(v) || 0));
-}
-
-function squareRoom(w, h, ui) {
-  const top = Math.max(28, ui?.topUi ?? 36);
-  const bottom = Math.max(16, ui?.bottomUi ?? 24);
-  const side = Math.max(140, Math.min(w - 28, h - top - bottom));
-  const cx = w * 0.5;
-  const cy = top + (h - top - bottom) * 0.5;
-  return {
-    l: cx - side / 2,
-    t: cy - side / 2,
-    r: cx + side / 2,
-    b: cy + side / 2,
-  };
 }
 
 function rescale(world, prev) {
