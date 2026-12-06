@@ -2,20 +2,26 @@
 
 export function collideWalls(body, room) {
   const { l, t, r, b } = room;
+  let hit = false;
   if (body.x - body.radius < l) {
     body.x = l + body.radius;
     body.vx = Math.abs(body.vx);
+    hit = true;
   } else if (body.x + body.radius > r) {
     body.x = r - body.radius;
     body.vx = -Math.abs(body.vx);
+    hit = true;
   }
   if (body.y - body.radius < t) {
     body.y = t + body.radius;
     body.vy = Math.abs(body.vy);
+    hit = true;
   } else if (body.y + body.radius > b) {
     body.y = b - body.radius;
     body.vy = -Math.abs(body.vy);
+    hit = true;
   }
+  return hit;
 }
 
 /**

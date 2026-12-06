@@ -15,6 +15,8 @@ const SYNTH = {
   ui: { gap: 0.04, voices: 2 },
   deny: { gap: 0.12, voices: 1 },
   wave: { gap: 0.2, voices: 1 },
+  wall: { gap: 0.09, voices: 3 },
+  clash: { gap: 0.14, voices: 2 },
 };
 
 export function createAudio() {
@@ -171,6 +173,12 @@ export function createAudio() {
       tone("square", 140, 0.07, 0.04);
     } else if (name === "ui") {
       tone("square", 990, 0.035, 0.04);
+    } else if (name === "wall") {
+      noiseBurst(0.09, 1800 * jitter, 1.1, 0.18);
+      tone("sawtooth", 220 * jitter, 0.07, 0.08, 90);
+    } else if (name === "clash") {
+      noiseBurst(0.08, 2400 * jitter, 1.4, 0.2);
+      tone("square", 540 * jitter, 0.06, 0.07, 140);
     }
     const dur = name === "boss" || name === "bossDead" ? 0.5 : 0.25;
     voiceDone(name, ctx.currentTime + dur);

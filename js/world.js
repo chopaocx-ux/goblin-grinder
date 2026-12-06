@@ -426,7 +426,14 @@ function collide(world, speed) {
   const saws = world.saws;
   const room = world.room;
   for (let i = 0; i < saws.length; i++) {
-    for (let j = i + 1; j < saws.length; j++) bounceCircles(saws[i], saws[j], 1);
+    for (let j = i + 1; j < saws.length; j++) {
+      if (!bounceCircles(saws[i], saws[j], 1)) continue;
+      const last = Math.max(saws[i].clashAt ?? -999, saws[j].clashAt ?? -999);
+      if (world.time - last < 0.22) continue;
+      saws[i].clashAt = world.time;
+      saws[j].clashAt = world.time;
+      world.bus.emit("clash");
+    }
   }
   for (const saw of saws) {
     const dirx = saw.vx;
@@ -446,7 +453,10 @@ function collide(world, speed) {
     }
   }
   for (const saw of saws) {
-    collideWalls(saw, room);
+    if (collideWalls(saw, room) && world.time - (saw.wallAt ?? -999) >= 0.16) {
+      saw.wallAt = world.time;
+      world.bus.emit("wall");
+    }
     setSpeed(saw, speed);
   }
   const alive = [];

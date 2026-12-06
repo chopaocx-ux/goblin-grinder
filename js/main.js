@@ -32,6 +32,8 @@ bus.on("burst", () => audio.play("burst"));
 bus.on("boss", () => audio.play("boss"));
 bus.on("wave", () => audio.play("wave"));
 bus.on("deny", () => audio.play("deny"));
+bus.on("wall", () => audio.play("wall", 0.94 + Math.random() * 0.1));
+bus.on("clash", () => audio.play("clash", 0.92 + Math.random() * 0.12));
 
 document.querySelector("#reset-yes").addEventListener("click", () => {
   clearSave();
