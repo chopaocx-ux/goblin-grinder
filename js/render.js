@@ -78,9 +78,10 @@ export function createRenderer(canvas, stainCanvas) {
     ctx.rect(room.l, room.t, room.r - room.l, room.b - room.t);
     ctx.clip();
     ctx.drawImage(stainCanvas, 0, 0, stainCanvas.width, stainCanvas.height, 0, 0, w, h);
+    for (const p of world.particles) if (p.kind === "dust") drawParticle(ctx, p);
     for (const g of world.goblins) drawGoblin(ctx, g);
     for (const saw of world.saws) drawSaw(ctx, saw, world);
-    for (const p of world.particles) drawParticle(ctx, p);
+    for (const p of world.particles) if (p.kind !== "dust") drawParticle(ctx, p);
     ctx.restore();
     paintWall(ctx, room, world);
     for (const f of world.floaters) drawFloater(ctx, f);
@@ -226,8 +227,20 @@ function paintWall(ctx, room, world) {
 
 function drawGoblin(ctx, g) {
   const def = GOBLINS[g.type] || GOBLINS.grunt;
+  const ease = emergeEase(g);
+  const emerging = ease < 1;
   ctx.save();
   ctx.translate(g.x, g.y);
+  if (emerging) {
+    ctx.globalAlpha = 0.32 * (1 - ease);
+    ctx.fillStyle = "#16110e";
+    ctx.beginPath();
+    ctx.ellipse(0, g.radius * 0.55, g.radius * (0.5 + (1 - ease) * 0.55), g.radius * 0.15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.22 + ease * 0.78;
+    ctx.translate(0, (1 - ease) * 4);
+    ctx.scale(0.86 + ease * 0.14, 0.86 + ease * 0.14);
+  }
   ctx.fillStyle = "rgba(0,0,0,0.35)";
   ctx.beginPath();
   ctx.ellipse(0, g.radius * 0.72, g.radius * 0.8, g.radius * 0.32, 0, 0, Math.PI * 2);
@@ -377,13 +390,25 @@ function paintBlade(ctx, radius, hot) {
   ctx.fill();
 }
 
+function emergeEase(g) {
+  if (!g.alive || !(g.spawn > 0)) return 1;
+  const t = 1 - g.spawn / (g.spawnMax || 0.36);
+  const k = Math.min(1, Math.max(0, t));
+  return k * k * (3 - 2 * k);
+}
+
 function drawParticle(ctx, p) {
   const a = Math.max(0, p.life / p.max);
-  ctx.globalAlpha = a;
   ctx.fillStyle = p.color;
-  if (p.kind === "spark") {
+  if (p.kind === "dust") {
+    ctx.globalAlpha = a * 0.42;
+    const s = Math.max(1, Math.round(p.size));
+    ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s);
+  } else if (p.kind === "spark") {
+    ctx.globalAlpha = a;
     ctx.fillRect(p.x, p.y, p.size, p.size);
   } else {
+    ctx.globalAlpha = a;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.size * a, 0, Math.PI * 2);
     ctx.fill();
