@@ -4,6 +4,14 @@
  * 連打で割れないよう、種類ごとに最短間隔と同時発音数を持つ。
  */
 
+/** 元のSEに重ねる鋸の歯の層。無いときは元の音だけ鳴る。 */
+const LAYERS = {
+  hit: "hit_grind",
+  death: "death_grind",
+  wall: "wall_grind",
+  clash: "clash_grind",
+};
+
 const SYNTH = {
   hit: { gap: 0.045, voices: 4 },
   death: { gap: 0.07, voices: 3 },
@@ -121,18 +129,26 @@ export function createAudio() {
     src.stop(ctx.currentTime + duration + 0.02);
   }
 
-  function playSample(name, rate) {
-    const buf = samples.get(name);
-    if (!buf) return false;
+  function startBuffer(buf, rate, gain) {
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = rate;
     const g = ctx.createGain();
-    g.gain.value = 0.9;
+    g.gain.value = gain;
     src.connect(g);
     g.connect(master);
     src.start();
-    voiceDone(name, ctx.currentTime + buf.duration / rate);
+    return buf.duration / rate;
+  }
+
+  function playSample(name, rate) {
+    const buf = samples.get(name);
+    if (!buf) return false;
+    let dur = startBuffer(buf, rate, 0.78);
+    const layerName = LAYERS[name];
+    const layer = layerName ? samples.get(layerName) : null;
+    if (layer) dur = Math.max(dur, startBuffer(layer, rate, 0.7));
+    voiceDone(name, ctx.currentTime + dur);
     return true;
   }
 
@@ -199,7 +215,7 @@ export function createAudio() {
   }
 
   async function loadDefaults() {
-    const names = Object.keys(SYNTH);
+    const names = [...Object.keys(SYNTH), ...Object.values(LAYERS)];
     await Promise.all(names.map((name) => loadSample(name, `assets/audio/se/${name}.mp3`)));
   }
 

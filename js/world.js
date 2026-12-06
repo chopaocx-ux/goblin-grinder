@@ -18,6 +18,7 @@ export const ROOM_SIZE = 560;
 
 const BLOOD = ["#6e1018", "#9d1820", "#d3222c", "#ff5a62"];
 const SPARK = ["#fff4cc", "#ffd56a", "#ffe9a8", "#ffffff"];
+const EMBER = ["#fff4c4", "#ffd24a", "#ff8a1a", "#ff4d12"];
 const DUST = ["#4a3e34", "#6b5a48", "#3a312a", "#7d6a56"];
 const EMERGE = 0.36;
 
@@ -441,6 +442,7 @@ function collide(world, speed) {
     if (collideWalls(saw, room) && world.time - (saw.wallAt ?? -999) >= 0.16) {
       saw.wallAt = world.time;
       world.bus.emit("wall");
+      wallSparks(world, saw);
     }
     setSpeed(saw, speed);
   }
@@ -566,6 +568,35 @@ function emergeDust(world, g) {
       color: DUST[i % DUST.length],
       kind: "dust",
     });
+  }
+}
+
+function wallSparks(world, saw) {
+  const room = world.room;
+  const faces = [];
+  if (saw.x - saw.radius <= room.l + 0.5) faces.push([room.l, saw.y, 1, 0]);
+  else if (saw.x + saw.radius >= room.r - 0.5) faces.push([room.r, saw.y, -1, 0]);
+  if (saw.y - saw.radius <= room.t + 0.5) faces.push([saw.x, room.t, 0, 1]);
+  else if (saw.y + saw.radius >= room.b - 0.5) faces.push([saw.x, room.b, 0, -1]);
+  for (const [x, y, nx, ny] of faces) {
+    for (let i = 0; i < 5; i++) {
+      const side = (Math.random() - 0.5) * 0.7;
+      const dx = nx + (ny !== 0 ? side : (Math.random() - 0.5) * 0.25);
+      const dy = ny + (nx !== 0 ? side : (Math.random() - 0.5) * 0.25);
+      const m = Math.hypot(dx, dy) || 1;
+      const s = 90 + Math.random() * 70;
+      world.particles.push({
+        x: x + nx * 14,
+        y: y + ny * 14,
+        vx: (dx / m) * s,
+        vy: (dy / m) * s,
+        life: 0.16 + Math.random() * 0.1,
+        max: 0.26,
+        size: 1.2 + Math.random() * 0.8,
+        color: EMBER[i % EMBER.length],
+        kind: "ember",
+      });
+    }
   }
 }
 

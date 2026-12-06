@@ -103,9 +103,15 @@ export function createRenderer(canvas, stainCanvas) {
     for (const p of world.particles) if (p.kind === "dust") drawParticle(ctx, p);
     for (const g of world.goblins) drawGoblin(ctx, g);
     for (const saw of world.saws) drawSaw(ctx, saw, world);
-    for (const p of world.particles) if (p.kind !== "dust") drawParticle(ctx, p);
+    for (const p of world.particles) if (p.kind !== "dust" && p.kind !== "ember") drawParticle(ctx, p);
     ctx.restore();
     paintWall(ctx, room, world);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(room.l, room.t, room.r - room.l, room.b - room.t);
+    ctx.clip();
+    for (const p of world.particles) if (p.kind === "ember") drawEmber(ctx, p);
+    ctx.restore();
     for (const f of world.floaters) drawFloater(ctx, f);
   }
 
@@ -410,6 +416,20 @@ function emergeEase(g) {
   const t = 1 - g.spawn / (g.spawnMax || 0.36);
   const k = Math.min(1, Math.max(0, t));
   return k * k * (3 - 2 * k);
+}
+
+function drawEmber(ctx, p) {
+  const a = Math.max(0, p.life / p.max);
+  const len = 7 + p.size * 4;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(Math.atan2(p.vy, p.vx));
+  ctx.globalAlpha = a;
+  ctx.fillStyle = p.color;
+  ctx.fillRect(-len, -1.2, len, 2.4);
+  ctx.fillStyle = "#fff6d0";
+  ctx.fillRect(-2.4, -1.2, 2.6, 2.4);
+  ctx.restore();
 }
 
 function drawParticle(ctx, p) {
