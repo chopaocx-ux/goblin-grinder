@@ -35,7 +35,15 @@ bus.on("deny", () => audio.play("deny"));
 bus.on("wall", () => audio.play("wall", 0.94 + Math.random() * 0.1));
 bus.on("clash", () => audio.play("clash", 0.92 + Math.random() * 0.12));
 
+let saveEnabled = true;
+
+function persist() {
+  if (!saveEnabled || !world.started) return;
+  writeSave(snapshot(world));
+}
+
 document.querySelector("#reset-yes").addEventListener("click", () => {
+  saveEnabled = false;
   clearSave();
   location.reload();
 });
@@ -131,12 +139,8 @@ function frameLoop(now) {
 }
 requestAnimationFrame(frameLoop);
 
-setInterval(() => {
-  if (world.started) writeSave(snapshot(world));
-}, 4000);
-window.addEventListener("beforeunload", () => {
-  if (world.started) writeSave(snapshot(world));
-});
+setInterval(persist, 4000);
+window.addEventListener("beforeunload", persist);
 
 loadAssets();
 audio.loadDefaults();

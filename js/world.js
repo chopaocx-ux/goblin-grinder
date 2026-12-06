@@ -103,7 +103,7 @@ export function createWorld(bus) {
     world.gold -= cost;
     world.upgrades[id] += 1;
     if (id === "sawCount") spawnSaw(world);
-    world.shake = Math.min(1, world.shake + 0.16);
+    world.shake = Math.min(1, world.shake + 0.06);
     world.bus.emit("upgrade", { id, level: world.upgrades[id] });
     return true;
   };
@@ -314,17 +314,22 @@ function makeGoblin(world, type, x, y) {
   };
 }
 
-function spawnGoblin(world, opening) {
+function spawnGoblin(world) {
   const room = world.room;
   const w = room.r - room.l;
   const h = room.b - room.t;
-  const cx = (room.l + room.r) / 2;
-  const cy = (room.t + room.b) / 2;
-  const a = Math.random() * Math.PI * 2;
-  const d = Math.sqrt(Math.random()) * (opening ? 0.08 : 0.12);
-  const x = cx + Math.cos(a) * w * d;
-  const y = cy + Math.sin(a) * h * d;
+  const margin = 0.1;
+  const span = 1 - margin * 2;
+  let u = margin + Math.random() * span;
+  let v = margin + Math.random() * span;
+  if (Math.random() < 0.3) {
+    u = u * 0.85 + 0.075;
+    v = v * 0.85 + 0.075;
+  }
+  const x = room.l + w * u;
+  const y = room.t + h * v;
   const g = makeGoblin(world, rollGoblin(world.wave, Math.random), x, y);
+  const a = Math.random() * Math.PI * 2;
   g.tx = Math.cos(a);
   g.ty = Math.sin(a);
   g.vx = 0;
@@ -344,7 +349,7 @@ function spawnBoss(world) {
   world.banner = "巨大ゴブリン";
   world.bannerT = 1.7;
   world.slowMo = 0.28;
-  world.shake = Math.min(1, world.shake + 0.7);
+  world.shake = Math.min(1, world.shake + 0.32);
   world.bus.emit("boss");
 }
 
@@ -476,7 +481,7 @@ function damage(world, g) {
     color: "#ffd0d0",
     scale: 0.7,
   });
-  world.shake = Math.min(1, world.shake + (g.boss ? 0.08 : 0.03));
+  world.shake = Math.min(1, world.shake + (g.boss ? 0.03 : 0.01));
   if (g.hp <= 0) kill(world, g);
 }
 
@@ -517,13 +522,13 @@ function kill(world, g) {
   });
   world.bus.emit("kill", { combo, boss: !!g.boss, gain });
   if (world.totalKills < 18) world.hitstop = 0.04;
-  world.shake = Math.min(1, world.shake + (combo > 0 && combo % 10 === 0 ? 0.45 : 0.2));
+  world.shake = Math.min(1, world.shake + (combo > 0 && combo % 10 === 0 ? 0.16 : 0.08));
 
   if (g.boss) {
     world.boss = null;
     world.bosses += 1;
     world.hitstop = 0.08;
-    world.shake = 1;
+    world.shake = 0.42;
     world.slowMo = 0.22;
     world.wave += 1;
     world.waveKills = 0;

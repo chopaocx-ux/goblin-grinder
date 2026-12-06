@@ -74,7 +74,7 @@ export function createRenderer(canvas, stainCanvas) {
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, cssW, cssH);
 
-    const mag = world.settings.shake ? world.shake * world.shake * 16 : 0;
+    const mag = world.settings.shake ? world.shake * world.shake * 7 : 0;
     if (mag > 0.2) {
       ctx.translate(Math.sin(world.time * 47) * mag, Math.cos(world.time * 41) * mag);
     }
