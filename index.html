@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ゴブリン・グラインダー</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+  <div id="frame">
+    <div id="arena">
+      <canvas id="stain"></canvas>
+      <canvas id="view"></canvas>
+      <div id="banner" hidden></div>
+    </div>
+
+    <div id="exp" class="hud"><div class="bar"><i id="exp-fill"></i><span id="exp-text">次のウェーブ 0%</span></div></div>
+    <div id="stats" class="hud"><span>💀 <b id="kills">0</b></span><span>🪙 <b id="gold">0G</b></span></div>
+    <div id="wave" class="hud"><span id="wave-label">WAVE 1  薄暗い石室</span></div>
+    <button id="menu-btn" class="hud" type="button" aria-label="設定">⚙</button>
+
+    <aside id="shop" class="hud">
+      <h2>強化</h2>
+      <div id="shop-list"></div>
+    </aside>
+
+    <div id="boss" class="hud" hidden>
+      <div class="gauge"><i id="boss-fill"></i><span id="boss-text">巨大ゴブリン</span></div>
+    </div>
+    <div id="burst" class="hud">
+      <div class="gauge"><i id="burst-fill"></i><span id="burst-text">クリックで加速</span></div>
+    </div>
+    <div id="combo" class="hud" hidden>0 コンボ</div>
+
+    <div id="pause" hidden>
+      <div class="sheet">
+        <h2>設定</h2>
+        <label>効果音 <input id="vol" type="range" min="0" max="100" value="85"></label>
+        <label>音を消す <input id="mute" type="checkbox"></label>
+        <label>画面の揺れ <input id="shake" type="checkbox" checked></label>
+        <div class="row">
+          <button id="resume" type="button">つづける</button>
+          <button id="reset" type="button">最初から</button>
+        </div>
+        <div id="confirm" hidden>
+          <p>ここまでの強化が消える。</p>
+          <div class="row">
+            <button id="reset-no" type="button">戻る</button>
+            <button id="reset-yes" type="button">最初から</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

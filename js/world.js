@@ -1,0 +1,611 @@
+import {
+  PHYSICS,
+  isBossWave,
+  maxAlive,
+  sawNumber,
+  sawPower,
+  sawSpeed,
+  spawnInterval,
+  upgradeCost,
+  upgradeMax,
+  waveKillNeed,
+} from "./balance.js";
+import { GOBLINS, goblinStats, rollGoblin } from "./content.js";
+import { bounceCircles, clampSpeed, collideWalls, separateCircles, setSpeed } from "./physics.js";
+
+const BLOOD = ["#6e1018", "#9d1820", "#d3222c", "#ff5a62"];
+const SPARK = ["#fff4cc", "#ffd56a", "#ffe9a8", "#ffffff"];
+
+function cruise(world) {
+  const base = sawSpeed(world.upgrades.sawSpeed);
+  return world.burstT > 0 ? base * PHYSICS.burstSpeed : base;
+}
+
+export function createWorld(bus) {
+  const world = {
+    bus,
+    w: 0,
+    h: 0,
+    room: { l: 0, t: 0, r: 0, b: 0 },
+    gold: 0,
+    totalKills: 0,
+    wave: 1,
+    waveKills: 0,
+    combo: 0,
+    comboTimer: 0,
+    bestCombo: 0,
+    bosses: 0,
+    energy: 100,
+    burstT: 0,
+    burstUsed: false,
+    slowMo: 0,
+    shake: 0,
+    hitstop: 0,
+    banner: "",
+    bannerT: 0,
+    denyT: 0,
+    paused: false,
+    started: false,
+    time: 0,
+    spawnAcc: 0,
+    stainAcc: 0,
+    nextId: 1,
+    upgrades: { sawCount: 0, sawSpeed: 0, sawPower: 0, spawnRate: 0 },
+    settings: { volume: 0.85, shake: true, muted: false },
+    saws: [],
+    goblins: [],
+    particles: [],
+    floaters: [],
+    stains: [],
+    boss: null,
+  };
+
+  world.setSize = (w, h, ui) => {
+    const prev = world.started ? { ...world.room } : null;
+    world.w = w;
+    world.h = h;
+    world.room = squareRoom(w, h, ui);
+    if (prev && prev.r > prev.l) {
+      rescale(world, prev);
+    }
+    if (!world.started && world.room.r - world.room.l > 120) {
+      world.started = true;
+      openRoom(world);
+    }
+  };
+
+  world.tryBurst = () => {
+    if (world.paused || !world.started) return;
+    if (world.burstT > 0) return;
+    if (world.energy < 100) {
+      world.denyT = 0.22;
+      world.bus.emit("deny");
+      return;
+    }
+    world.energy = 0;
+    world.burstT = PHYSICS.burstDuration;
+    world.burstUsed = true;
+    world.bus.emit("burst");
+  };
+
+  world.buy = (id) => {
+    const level = world.upgrades[id];
+    if (level == null || level >= upgradeMax(id)) return false;
+    const cost = upgradeCost(id, level);
+    if (world.gold < cost) {
+      world.denyT = 0.18;
+      world.bus.emit("deny");
+      return false;
+    }
+    world.gold -= cost;
+    world.upgrades[id] += 1;
+    if (id === "sawCount") spawnSaw(world);
+    world.shake = Math.min(1, world.shake + 0.16);
+    world.bus.emit("upgrade", { id, level: world.upgrades[id] });
+    return true;
+  };
+
+  world.update = (dt) => {
+    if (!world.started || world.paused) return;
+    world.time += dt;
+    world.denyT = Math.max(0, world.denyT - dt);
+    world.bannerT = Math.max(0, world.bannerT - dt);
+    world.shake *= Math.exp(-3.2 * dt);
+    if (world.hitstop > 0) {
+      world.hitstop -= dt;
+      return;
+    }
+
+    world.comboTimer = Math.max(0, world.comboTimer - dt);
+    if (world.comboTimer === 0) world.combo = 0;
+    world.burstT = Math.max(0, world.burstT - dt);
+    if (world.burstT <= 0) {
+      world.energy = Math.min(100, world.energy + PHYSICS.energyRegen * dt);
+    }
+
+    const speed = cruise(world);
+    for (const saw of world.saws) {
+      saw.x += saw.vx * dt;
+      saw.y += saw.vy * dt;
+      saw.spin += (speed / saw.radius) * dt;
+      saw.born = Math.max(0, saw.born - dt);
+      if (world.burstT > 0) {
+        saw.trail.push({ x: saw.x, y: saw.y });
+        if (saw.trail.length > 7) saw.trail.shift();
+      } else if (saw.trail.length) {
+        saw.trail.shift();
+      }
+      saw.spark -= dt;
+      if (saw.spark <= 0) {
+        saw.spark = world.saws.length > 8 ? 0.22 : 0.09;
+        emitSpark(world, saw);
+      }
+    }
+
+    for (const g of world.goblins) {
+      g.flash = Math.max(0, g.flash - dt);
+      g.anim += dt;
+      if (!g.alive) {
+        g.deathT -= dt;
+        g.x += g.vx * dt;
+        g.y += g.vy * dt;
+        g.vx *= Math.exp(-6 * dt);
+        g.vy *= Math.exp(-6 * dt);
+        continue;
+      }
+      g.knock = Math.max(0, g.knock - dt);
+      if (g.knock <= 0) steer(world, g, dt);
+      g.x += g.vx * dt;
+      g.y += g.vy * dt;
+      g.facing = facing(g.vx, g.vy);
+    }
+
+    collide(world, speed);
+    stepFx(world, dt);
+    trySpawn(world, dt);
+
+    world.stainAcc += dt;
+    if (world.stainAcc > 14) {
+      world.stainAcc = 0;
+      world.stains.push({ fade: true });
+    }
+
+    world.goblins = world.goblins.filter((g) => g.alive || g.deathT > 0);
+  };
+
+  return world;
+}
+
+export function applySave(world, data) {
+  world.gold = Math.max(0, data.gold || 0);
+  world.totalKills = Math.max(0, data.totalKills || 0);
+  world.wave = Math.max(1, data.wave || 1);
+  world.waveKills = Math.max(0, data.waveKills || 0);
+  world.bestCombo = Math.max(0, data.bestCombo || 0);
+  world.bosses = Math.max(0, data.bosses || 0);
+  const up = data.upgrades || {};
+  for (const id of Object.keys(world.upgrades)) {
+    const max = upgradeMax(id);
+    const level = Math.max(0, Math.min(max, up[id] | 0));
+    world.upgrades[id] = level;
+  }
+  if (data.settings) {
+    world.settings.volume = clamp01(data.settings.volume ?? world.settings.volume);
+    world.settings.shake = data.settings.shake !== false;
+    world.settings.muted = !!data.settings.muted;
+  }
+  if (isBossWave(world.wave)) world.pendingBoss = true;
+}
+
+export function snapshot(world) {
+  return {
+    gold: world.gold,
+    totalKills: world.totalKills,
+    wave: world.wave,
+    waveKills: world.waveKills,
+    bestCombo: world.bestCombo,
+    bosses: world.bosses,
+    upgrades: { ...world.upgrades },
+    settings: { ...world.settings },
+  };
+}
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, Number(v) || 0));
+}
+
+function squareRoom(w, h, ui) {
+  const top = Math.max(28, ui?.topUi ?? 36);
+  const bottom = Math.max(16, ui?.bottomUi ?? 24);
+  const side = Math.max(140, Math.min(w - 28, h - top - bottom));
+  const cx = w * 0.5;
+  const cy = top + (h - top - bottom) * 0.5;
+  return {
+    l: cx - side / 2,
+    t: cy - side / 2,
+    r: cx + side / 2,
+    b: cy + side / 2,
+  };
+}
+
+function rescale(world, prev) {
+  const pw = prev.r - prev.l || 1;
+  const ph = prev.b - prev.t || 1;
+  const room = world.room;
+  const map = (e) => {
+    e.x = room.l + ((e.x - prev.l) / pw) * (room.r - room.l);
+    e.y = room.t + ((e.y - prev.t) / ph) * (room.b - room.t);
+  };
+  world.saws.forEach(map);
+  world.goblins.forEach(map);
+}
+
+function openRoom(world) {
+  const n = sawNumber(world.upgrades.sawCount);
+  const room = world.room;
+  const cx = (room.l + room.r) / 2;
+  const cy = (room.t + room.b) / 2;
+  const span = room.r - room.l;
+  for (let i = 0; i < n; i++) {
+    const a = -0.35 + (n === 1 ? 0 : (i / (n - 1)) * 0.7 - 0.35);
+    world.saws.push(
+      makeSaw(world, cx - span * 0.08, cy + (i - (n - 1) / 2) * 26, Math.cos(a), Math.sin(a), false),
+    );
+  }
+  const starters = world.totalKills === 0 ? 4 : Math.min(6, 2 + world.wave);
+  for (let i = 0; i < starters; i++) spawnGoblin(world, true);
+  if (world.pendingBoss) {
+    world.pendingBoss = false;
+    spawnBoss(world);
+  }
+}
+
+function makeSaw(world, x, y, dx, dy, pop) {
+  const speed = cruise(world);
+  const m = Math.hypot(dx, dy) || 1;
+  return {
+    id: world.nextId++,
+    x,
+    y,
+    vx: (dx / m) * speed,
+    vy: (dy / m) * speed,
+    radius: PHYSICS.sawRadius,
+    mass: PHYSICS.sawMass,
+    spin: Math.random() * Math.PI * 2,
+    trail: [],
+    spark: Math.random() * 0.15,
+    born: pop ? 0.28 : 0,
+  };
+}
+
+function spawnSaw(world) {
+  const room = world.room;
+  const x = room.l + (room.r - room.l) * (0.3 + Math.random() * 0.4);
+  const y = room.t + (room.b - room.t) * (0.3 + Math.random() * 0.4);
+  const a = Math.random() * Math.PI * 2;
+  world.saws.push(makeSaw(world, x, y, Math.cos(a), Math.sin(a), true));
+}
+
+function makeGoblin(world, type, x, y) {
+  const def = GOBLINS[type];
+  const stats = goblinStats(type, world.wave);
+  const radius = def.boss ? Math.min(def.radius, (world.room.r - world.room.l) * 0.12) : def.radius;
+  return {
+    id: world.nextId++,
+    type,
+    x,
+    y,
+    vx: (Math.random() - 0.5) * def.speed,
+    vy: (Math.random() - 0.5) * def.speed,
+    tx: Math.random() * 2 - 1,
+    ty: Math.random() * 2 - 1,
+    wander: Math.random() * 0.4,
+    hp: stats.hp,
+    maxHp: stats.hp,
+    gold: stats.gold,
+    radius,
+    mass: def.mass,
+    speed: def.speed,
+    alive: true,
+    deathT: 0,
+    flash: 0,
+    knock: 0,
+    anim: Math.random() * 8,
+    facing: "south",
+    boss: !!def.boss,
+    hitAt: new Map(),
+  };
+}
+
+function spawnGoblin(world, opening) {
+  const room = world.room;
+  const margin = 20;
+  let x;
+  let y;
+  if (opening) {
+    x = room.l + (room.r - room.l) * (0.58 + Math.random() * 0.28);
+    y = room.t + (room.b - room.t) * (0.22 + Math.random() * 0.56);
+  } else {
+    const edge = Math.floor(Math.random() * 4);
+    const rx = room.l + margin + Math.random() * (room.r - room.l - margin * 2);
+    const ry = room.t + margin + Math.random() * (room.b - room.t - margin * 2);
+    if (edge === 0) {
+      x = room.l + margin;
+      y = ry;
+    } else if (edge === 1) {
+      x = room.r - margin;
+      y = ry;
+    } else if (edge === 2) {
+      x = rx;
+      y = room.t + margin;
+    } else {
+      x = rx;
+      y = room.b - margin;
+    }
+  }
+  const type = rollGoblin(world.wave, Math.random);
+  world.goblins.push(makeGoblin(world, type, x, y));
+}
+
+function spawnBoss(world) {
+  const room = world.room;
+  const g = makeGoblin(world, "boss", (room.l + room.r) / 2, (room.t + room.b) / 2);
+  world.goblins.push(g);
+  world.boss = g;
+  world.banner = "巨大ゴブリン";
+  world.bannerT = 1.7;
+  world.slowMo = 0.28;
+  world.shake = Math.min(1, world.shake + 0.7);
+  world.bus.emit("boss");
+}
+
+function trySpawn(world, dt) {
+  world.spawnAcc += dt;
+  const interval = spawnInterval(world.wave, world.upgrades.spawnRate);
+  if (world.spawnAcc < interval) return;
+  world.spawnAcc = 0;
+  const cap = world.boss
+    ? Math.min(8, maxAlive(world.wave, world.upgrades.spawnRate))
+    : maxAlive(world.wave, world.upgrades.spawnRate);
+  const living = world.goblins.reduce((n, g) => n + (g.alive && !g.boss ? 1 : 0), 0);
+  if (living >= cap) return;
+  spawnGoblin(world, false);
+}
+
+function steer(world, g, dt) {
+  g.wander -= dt;
+  if (g.wander <= 0) {
+    g.wander = 0.45 + Math.random() * 1.5;
+    const a = Math.random() * Math.PI * 2;
+    g.tx = Math.cos(a);
+    g.ty = Math.sin(a);
+  }
+  if (g.boss) {
+    const room = world.room;
+    const cx = (room.l + room.r) / 2;
+    const cy = (room.t + room.b) / 2;
+    const dx = cx - g.x;
+    const dy = cy - g.y;
+    if (Math.hypot(dx, dy) > (room.r - room.l) * 0.2) {
+      const m = Math.hypot(dx, dy) || 1;
+      g.tx = dx / m;
+      g.ty = dy / m;
+    }
+  }
+  const accel = g.boss ? 1.4 : 3.2;
+  g.vx += (g.tx * g.speed - g.vx) * accel * dt;
+  g.vy += (g.ty * g.speed - g.vy) * accel * dt;
+}
+
+/** 鋸は貫通する。ゴブリンだけが弾かれ、刃の進行は壁と他の鋸だけで曲がる。 */
+function cutThrough(saw, g) {
+  let dx = g.x - saw.x;
+  let dy = g.y - saw.y;
+  let dist = Math.hypot(dx, dy);
+  const min = saw.radius + g.radius + 8;
+  if (dist >= min) return false;
+  if (dist < 1e-4) {
+    dx = 1;
+    dy = 0;
+    dist = 1;
+  }
+  const nx = dx / dist;
+  const ny = dy / dist;
+  const overlap = min - dist + 0.5;
+  g.x += nx * overlap;
+  g.y += ny * overlap;
+  return true;
+}
+
+function facing(vx, vy) {
+  if (Math.abs(vx) > Math.abs(vy) * 0.75) return vx >= 0 ? "east" : "west";
+  return vy >= 0 ? "south" : "north";
+}
+
+function collide(world, speed) {
+  const saws = world.saws;
+  const room = world.room;
+  for (let i = 0; i < saws.length; i++) {
+    for (let j = i + 1; j < saws.length; j++) bounceCircles(saws[i], saws[j], 1);
+  }
+  for (const saw of saws) {
+    const dirx = saw.vx;
+    const diry = saw.vy;
+    for (const g of world.goblins) {
+      if (!g.alive) continue;
+      if (!cutThrough(saw, g)) continue;
+      saw.vx = dirx;
+      saw.vy = diry;
+      const last = g.hitAt.get(saw.id) ?? -999;
+      if (world.time - last < PHYSICS.hitInterval) continue;
+      g.hitAt.set(saw.id, world.time);
+      const kick = g.boss ? 28 : 90;
+      g.vx += (g.x - saw.x) * 0.4 + Math.sign(dirx || 1) * kick * 0.15;
+      g.vy += (g.y - saw.y) * 0.4;
+      damage(world, g);
+    }
+  }
+  for (const saw of saws) {
+    collideWalls(saw, room);
+    setSpeed(saw, speed);
+  }
+  const alive = [];
+  for (const g of world.goblins) {
+    if (!g.alive) continue;
+    collideWalls(g, room);
+    clampSpeed(g, g.speed * 3.2);
+    alive.push(g);
+  }
+  for (let i = 0; i < alive.length; i++) {
+    for (let j = i + 1; j < alive.length; j++) separateCircles(alive[i], alive[j], 0.82);
+  }
+}
+
+function damage(world, g) {
+  const mul = world.burstT > 0 ? PHYSICS.burstDamage : 1;
+  const amount = sawPower(world.upgrades.sawPower) * mul;
+  g.hp -= amount;
+  g.flash = 0.09;
+  g.knock = g.boss ? 0.05 : 0.11;
+  world.bus.emit("hit", { boss: g.boss });
+  burst(world, g.x, g.y, g.boss ? 10 : 6, BLOOD, g.boss ? 160 : 110, "blood");
+  if (Math.random() < 0.45) {
+    world.stains.push({
+      x: g.x + (Math.random() - 0.5) * 10,
+      y: g.y + (Math.random() - 0.5) * 10,
+      size: 10 + Math.random() * 16,
+      rot: Math.random() * Math.PI,
+      kind: Math.floor(Math.random() * 3),
+    });
+  }
+  world.floaters.push({
+    x: g.x,
+    y: g.y - g.radius,
+    text: Math.max(1, Math.round(amount)).toString(),
+    life: 0.35,
+    max: 0.35,
+    color: "#ffd0d0",
+    scale: 0.7,
+  });
+  world.shake = Math.min(1, world.shake + (g.boss ? 0.08 : 0.03));
+  if (g.hp <= 0) kill(world, g);
+}
+
+function kill(world, g) {
+  g.alive = false;
+  g.deathT = g.boss ? 0.45 : 0.28;
+  const combo = world.comboTimer > 0 ? world.combo + 1 : 1;
+  world.combo = combo;
+  world.comboTimer = PHYSICS.comboWindow;
+  if (combo > world.bestCombo) world.bestCombo = combo;
+  const mult = 1 + Math.min(combo, PHYSICS.comboCap) * PHYSICS.comboGold;
+  const gain = Math.max(1, Math.round(g.gold * mult));
+  world.gold += gain;
+  world.totalKills += 1;
+  world.energy = Math.min(100, world.energy + (g.boss ? PHYSICS.energyOnBoss : PHYSICS.energyOnKill));
+  burst(world, g.x, g.y, g.boss ? 28 : 14, BLOOD, g.boss ? 260 : 180, "blood");
+  burst(world, g.x, g.y, g.boss ? 8 : 3, SPARK, 140, "spark");
+  world.stains.push({
+    x: g.x,
+    y: g.y,
+    size: g.boss ? 86 : 28 + Math.random() * 22,
+    rot: Math.random() * Math.PI,
+    kind: Math.floor(Math.random() * 3),
+  });
+  if (g.boss) {
+    world.stains.push({ x: g.x - 20, y: g.y + 8, size: 64, rot: 0.4, kind: 1 });
+    world.stains.push({ x: g.x + 24, y: g.y - 6, size: 54, rot: 1.2, kind: 0 });
+  }
+  world.floaters.push({
+    x: g.x,
+    y: g.y - g.radius,
+    text: `+${gain}`,
+    life: 0.7,
+    max: 0.7,
+    color: "#ffd56a",
+    scale: combo >= 10 ? 1.35 : 1,
+  });
+  world.bus.emit("kill", { combo, boss: !!g.boss, gain });
+  if (world.totalKills < 18) world.hitstop = 0.04;
+  world.shake = Math.min(1, world.shake + (combo > 0 && combo % 10 === 0 ? 0.45 : 0.2));
+
+  if (g.boss) {
+    world.boss = null;
+    world.bosses += 1;
+    world.hitstop = 0.08;
+    world.shake = 1;
+    world.slowMo = 0.22;
+    world.wave += 1;
+    world.waveKills = 0;
+    world.banner = `WAVE ${world.wave}`;
+    world.bannerT = 1.1;
+    world.bus.emit("boss-dead");
+    world.bus.emit("wave", { wave: world.wave });
+    return;
+  }
+
+  world.waveKills += 1;
+  if (!world.boss && world.waveKills >= waveKillNeed(world.wave)) {
+    world.wave += 1;
+    world.waveKills = 0;
+    world.banner = `WAVE ${world.wave}`;
+    world.bannerT = 0.9;
+    world.bus.emit("wave", { wave: world.wave });
+    if (isBossWave(world.wave)) spawnBoss(world);
+  }
+}
+
+function emitSpark(world, saw) {
+  const a = saw.spin;
+  const x = saw.x + Math.cos(a) * saw.radius;
+  const y = saw.y + Math.sin(a) * saw.radius;
+  world.particles.push({
+    x,
+    y,
+    vx: Math.cos(a) * 80 + (Math.random() - 0.5) * 40,
+    vy: Math.sin(a) * 80 + (Math.random() - 0.5) * 40,
+    life: 0.18,
+    max: 0.18,
+    size: 2 + Math.random() * 2,
+    color: SPARK[Math.floor(Math.random() * SPARK.length)],
+    kind: "spark",
+  });
+}
+
+function burst(world, x, y, count, colors, speed, kind) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = speed * (0.35 + Math.random() * 0.75);
+    world.particles.push({
+      x,
+      y,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s,
+      life: 0.22 + Math.random() * 0.38,
+      max: 0.6,
+      size: kind === "spark" ? 2 + Math.random() * 2 : 2 + Math.random() * 4,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      kind,
+    });
+  }
+  if (world.particles.length > 380) {
+    world.particles.splice(0, world.particles.length - 380);
+  }
+}
+
+function stepFx(world, dt) {
+  for (const p of world.particles) {
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= Math.exp(-2.4 * dt);
+    p.vy *= Math.exp(-2.4 * dt);
+  }
+  world.particles = world.particles.filter((p) => p.life > 0);
+  for (const f of world.floaters) {
+    f.life -= dt;
+    f.y -= 28 * dt;
+  }
+  world.floaters = world.floaters.filter((f) => f.life > 0);
+  if (world.floaters.length > 48) world.floaters.splice(0, world.floaters.length - 48);
+}

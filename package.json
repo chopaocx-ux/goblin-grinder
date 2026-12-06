@@ -1,0 +1,8 @@
+{
+  "name": "goblin-grinder",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve -p 4173 ."
+  }
+}
