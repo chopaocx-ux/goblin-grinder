@@ -1051,12 +1051,13 @@ function superChance(fevers) {
   return PHYSICS.superChance + steps * PHYSICS.superChanceStep;
 }
 
-function rollSlot(misses, fevers) {
+function rollSlot(misses, fevers, heroReady) {
   const roll = Math.random();
   const superAt = superChance(fevers);
   const feverAt = superAt + feverChance(misses);
   const rainAt = feverAt + PHYSICS.rainChance;
-  if (roll < superAt) return [FACE_SEVEN, FACE_SEVEN, FACE_SEVEN];
+  // 勇鋸を持っているあいだは、通常フィーバーの目もスーパーフィーバーで止める。
+  if (roll < superAt || (heroReady && roll < feverAt)) return [FACE_SEVEN, FACE_SEVEN, FACE_SEVEN];
   if (roll < feverAt) return [FACE_BLADE, FACE_BLADE, FACE_BLADE];
   if (roll < rainAt) return [FACE_COIN, FACE_COIN, FACE_COIN];
   const a = rollFace();
@@ -1092,7 +1093,7 @@ function stepSlot(world, dt) {
     slot.wait -= dt;
     if (slot.wait > 0) return;
     slot.charge -= 1;
-    slot.result = rollSlot(slot.misses, slot.fevers);
+    slot.result = rollSlot(slot.misses, slot.fevers, world.hero && !world.kingSlain && !world.cleared);
     slot.lock = 0;
     slot.phase = "spin";
     slot.timer = 0.4;

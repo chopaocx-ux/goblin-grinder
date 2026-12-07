@@ -940,33 +940,21 @@ function drawRubble(ctx, world) {
 function drawSacred(ctx, world) {
   const saw = world.saws.find((s) => s.hero);
   if (!saw || !world.heroFly) return;
+  if (!world.kingGone && saw.y < world.room.t) drawSaw(ctx, saw, world);
   ctx.save();
   ctx.translate(saw.x, saw.y);
-  if (ready(SACRED)) {
-    const frame = Math.floor(world.time * 12) % SACRED_FRAMES;
-    const dw = 340;
-    const dh = dw * (SACRED_FH / SACRED_FW);
+  ctx.rotate(world.time * 0.9);
+  if (ready(SHINE)) {
+    const dw = 192;
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(
-      SACRED,
-      (frame % SACRED_COLS) * SACRED_FW,
-      Math.floor(frame / SACRED_COLS) * SACRED_FH,
-      SACRED_FW,
-      SACRED_FH,
-      -dw / 2,
-      -dh * 0.705,
-      dw,
-      dh
-    );
+    ctx.drawImage(SHINE, -dw / 2, -dw / 2, dw, dw);
   } else {
-    ctx.rotate(world.time * 2.4);
     ctx.globalCompositeOperation = "lighter";
-    ctx.fillStyle = "rgba(255, 246, 210, 0.42)";
-    ctx.fillRect(-7, -110, 14, 220);
-    ctx.fillRect(-110, -7, 220, 14);
+    ctx.fillStyle = "rgba(255, 246, 210, 0.55)";
+    ctx.fillRect(-8, -96, 16, 192);
+    ctx.fillRect(-96, -8, 192, 16);
   }
   ctx.restore();
-  if (!world.kingGone) drawSaw(ctx, saw, world);
   for (const p of world.particles) {
     if (p.y < world.room.t + 20) drawParticle(ctx, p);
   }
@@ -1006,11 +994,7 @@ const SLOT_SYMS = [
 ];
 const SLOT_GLYPH = ["7", "刃", "貨", "鬼"];
 const KING = loadUi("assets/sprites/king.png");
-const SACRED = loadUi("assets/vfx/hero-sacred.png");
-const SACRED_FW = 366;
-const SACRED_FH = 254;
-const SACRED_COLS = 5;
-const SACRED_FRAMES = 24;
+const SHINE = loadUi("assets/vfx/hero-shine.png");
 const WHEEL = loadUi("assets/ui/roulette-wheel.png");
 const POINTER = loadUi("assets/ui/roulette-pointer.png");
 const CHIP = loadUi("assets/ui/chip.png");
