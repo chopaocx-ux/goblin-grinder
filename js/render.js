@@ -211,19 +211,23 @@ export function createRenderer(canvas, stainCanvas) {
     ctx.fillStyle = "#e6b34d";
     ctx.fillRect(room.l + 26, top + 14, 14, CHAMBER - 28);
     ctx.fillRect(room.r - 40, top + 14, 14, CHAMBER - 28);
-    ctx.fillStyle = "#8a6a28";
-    ctx.fillRect(seat.x - 48, seat.y - 78, 96, 108);
-    ctx.fillStyle = "#6a1020";
-    ctx.fillRect(seat.x - 34, seat.y - 28, 68, 36);
-    ctx.fillStyle = "#e6b34d";
-    ctx.fillRect(seat.x - 54, seat.y - 86, 108, 12);
-    ctx.fillRect(seat.x - 8, seat.y - 104, 16, 20);
+    if (!ready(KING)) {
+      ctx.fillStyle = "#8a6a28";
+      ctx.fillRect(seat.x - 48, seat.y - 78, 96, 108);
+      ctx.fillStyle = "#6a1020";
+      ctx.fillRect(seat.x - 34, seat.y - 28, 68, 36);
+      ctx.fillStyle = "#e6b34d";
+      ctx.fillRect(seat.x - 54, seat.y - 86, 108, 12);
+      ctx.fillRect(seat.x - 8, seat.y - 104, 16, 20);
+    }
     drawSeatedKing(ctx, world, seat.x, seat.y);
-    ctx.font = "16px DotGothic16, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#c4a24a";
-    ctx.fillText("王室", seat.x, top + 16);
+    if (!ready(KING)) {
+      ctx.font = "16px DotGothic16, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#c4a24a";
+      ctx.fillText("王室", seat.x, top + 16);
+    }
   }
 
   function drawCalls(ctx, world) {
@@ -896,14 +900,12 @@ function drawSeatedKing(ctx, world, x, y) {
     ctx.restore();
     return;
   }
-  const pack = assets.frames.boss;
-  const frames = pack && (pack.south || pack.north);
-  if (frames && frames.length) {
-    const frame = frames[0];
-    const dw = 92;
-    const dh = dw * (frame.height / frame.width);
+  const img = ready(KING) ? KING : assets.frames.boss?.south?.[0] || assets.frames.boss?.north?.[0];
+  if (img) {
+    const dh = ready(KING) ? CHAMBER - 8 : 92 * (img.height / img.width);
+    const dw = ready(KING) ? dh * (img.width / img.height) : 92;
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(frame, -dw / 2, -dh * 0.45, dw, dh);
+    ctx.drawImage(img, -dw / 2, ready(KING) ? 114 - dh : -dh * 0.45, dw, dh);
   } else {
     ctx.fillStyle = "#2f7a32";
     ctx.beginPath();
@@ -937,33 +939,36 @@ function drawRubble(ctx, world) {
 
 function drawSacred(ctx, world) {
   const saw = world.saws.find((s) => s.hero);
-  if (!saw || (!world.heroFly && !world.cleared)) return;
+  if (!saw || !world.heroFly) return;
   ctx.save();
   ctx.translate(saw.x, saw.y);
-  ctx.rotate(world.time * 2.4);
-  ctx.globalCompositeOperation = "lighter";
-  ctx.fillStyle = "rgba(255, 246, 210, 0.42)";
-  ctx.fillRect(-7, -110, 14, 220);
-  ctx.fillRect(-110, -7, 220, 14);
+  if (ready(SACRED)) {
+    const frame = Math.floor(world.time * 12) % SACRED_FRAMES;
+    const dw = 340;
+    const dh = dw * (SACRED_FH / SACRED_FW);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      SACRED,
+      (frame % SACRED_COLS) * SACRED_FW,
+      Math.floor(frame / SACRED_COLS) * SACRED_FH,
+      SACRED_FW,
+      SACRED_FH,
+      -dw / 2,
+      -dh * 0.705,
+      dw,
+      dh
+    );
+  } else {
+    ctx.rotate(world.time * 2.4);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = "rgba(255, 246, 210, 0.42)";
+    ctx.fillRect(-7, -110, 14, 220);
+    ctx.fillRect(-110, -7, 220, 14);
+  }
   ctx.restore();
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  const grd = ctx.createLinearGradient(saw.x, saw.y - 20, saw.x, saw.y + 560);
-  grd.addColorStop(0, "rgba(255, 252, 230, 0.85)");
-  grd.addColorStop(0.18, "rgba(255, 214, 90, 0.4)");
-  grd.addColorStop(1, "rgba(255, 214, 90, 0)");
-  ctx.fillStyle = grd;
-  ctx.fillRect(saw.x - 26, saw.y - 10, 52, 560);
-  ctx.fillStyle = "rgba(255, 255, 236, 0.5)";
-  ctx.beginPath();
-  ctx.arc(saw.x, saw.y, saw.radius * 2.1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  if (saw.y < world.room.t + 8 && !world.kingGone) drawSaw(ctx, saw, world);
-  if (world.heroFly || world.boomT > 0 || world.kingGone) {
-    for (const p of world.particles) {
-      if (p.y < world.room.t + 20) drawParticle(ctx, p);
-    }
+  if (!world.kingGone) drawSaw(ctx, saw, world);
+  for (const p of world.particles) {
+    if (p.y < world.room.t + 20) drawParticle(ctx, p);
   }
 }
 
@@ -1000,6 +1005,12 @@ const SLOT_SYMS = [
   loadUi("assets/ui/sym-gob.png"),
 ];
 const SLOT_GLYPH = ["7", "刃", "貨", "鬼"];
+const KING = loadUi("assets/sprites/king.png");
+const SACRED = loadUi("assets/vfx/hero-sacred.png");
+const SACRED_FW = 366;
+const SACRED_FH = 254;
+const SACRED_COLS = 5;
+const SACRED_FRAMES = 24;
 const WHEEL = loadUi("assets/ui/roulette-wheel.png");
 const POINTER = loadUi("assets/ui/roulette-pointer.png");
 const CHIP = loadUi("assets/ui/chip.png");

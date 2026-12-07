@@ -750,10 +750,14 @@ function steer(world, g, dt) {
     const cy = (room.t + room.b) / 2;
     const dx = cx - g.x;
     const dy = cy - g.y;
-    if (Math.hypot(dx, dy) > (room.r - room.l) * 0.16) {
-      const m = Math.hypot(dx, dy) || 1;
-      g.tx = dx / m;
-      g.ty = dy / m;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (dist > 72) {
+      g.tx = dx / dist;
+      g.ty = dy / dist;
+    } else {
+      const a = world.time * 0.4 + g.id;
+      g.tx = Math.cos(a) * 0.25;
+      g.ty = Math.sin(a) * 0.25;
     }
   } else {
     const edge = 52;
@@ -763,7 +767,7 @@ function steer(world, g, dt) {
     else if (g.y > room.b - edge) g.ty = -0.9;
   }
   const m = Math.hypot(g.tx, g.ty) || 1;
-  const accel = g.boss ? 1.8 : 4.2;
+  const accel = g.boss ? 3.4 : 4.2;
   g.vx += ((g.tx / m) * g.speed - g.vx) * accel * dt;
   g.vy += ((g.ty / m) * g.speed - g.vy) * accel * dt;
 }

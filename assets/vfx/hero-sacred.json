@@ -1,0 +1,651 @@
+{
+ "frames": [
+  {
+   "filename": "hero-sacred 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 1.png",
+   "frame": {
+    "x": 366,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 2.png",
+   "frame": {
+    "x": 732,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 3.png",
+   "frame": {
+    "x": 1098,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 4.png",
+   "frame": {
+    "x": 1464,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 5.png",
+   "frame": {
+    "x": 0,
+    "y": 254,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 6.png",
+   "frame": {
+    "x": 366,
+    "y": 254,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 7.png",
+   "frame": {
+    "x": 732,
+    "y": 254,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 8.png",
+   "frame": {
+    "x": 1098,
+    "y": 254,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 9.png",
+   "frame": {
+    "x": 1464,
+    "y": 254,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 10.png",
+   "frame": {
+    "x": 0,
+    "y": 508,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 11.png",
+   "frame": {
+    "x": 366,
+    "y": 508,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 12.png",
+   "frame": {
+    "x": 732,
+    "y": 508,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 13.png",
+   "frame": {
+    "x": 1098,
+    "y": 508,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 14.png",
+   "frame": {
+    "x": 1464,
+    "y": 508,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 15.png",
+   "frame": {
+    "x": 0,
+    "y": 762,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 16.png",
+   "frame": {
+    "x": 366,
+    "y": 762,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 17.png",
+   "frame": {
+    "x": 732,
+    "y": 762,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 18.png",
+   "frame": {
+    "x": 1098,
+    "y": 762,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 19.png",
+   "frame": {
+    "x": 1464,
+    "y": 762,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 20.png",
+   "frame": {
+    "x": 0,
+    "y": 1016,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 21.png",
+   "frame": {
+    "x": 366,
+    "y": 1016,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 22.png",
+   "frame": {
+    "x": 732,
+    "y": 1016,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  },
+  {
+   "filename": "hero-sacred 23.png",
+   "frame": {
+    "x": 1098,
+    "y": 1016,
+    "w": 366,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 366,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 366,
+    "h": 254
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7047244094488189
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "hero-sacred.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1830,
+   "h": 1270
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 183,
+   "y": 179
+  },
+  "frameTags": [
+   {
+    "name": "hero-sacred",
+    "from": 0,
+    "to": 23,
+    "direction": "forward"
+   }
+  ]
+ }
+}

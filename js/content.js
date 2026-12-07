@@ -124,7 +124,7 @@ export const GOBLINS = {
     name: "BOSS",
     hp: 1,
     gold: 1,
-    speed: 30,
+    speed: 46,
     radius: 44,
     mass: 10,
     scale: 1,
