@@ -320,6 +320,19 @@ button, input { font-family: inherit; }
 #burst.hot i { background: linear-gradient(180deg, #fff, #ffb703); }
 #burst.deny { animation: nope 0.18s linear; }
 
+#haul {
+  left: 2%;
+  top: 14%;
+  width: 18%;
+  height: 3.4%;
+  z-index: 8;
+}
+#haul i { background: linear-gradient(180deg, #fff1b0, #e6b34d); }
+#haul.near {
+  border-color: #fff1b0;
+  animation: ready 0.7s ease-in-out infinite;
+}
+
 #combo {
   left: 60%;
   top: 18%;
@@ -332,6 +345,9 @@ button, input { font-family: inherit; }
   text-shadow: 0 2px 0 #5a1a14, 0 0 12px rgba(255, 80, 40, 0.45);
 }
 
+#combo.hot { color: #fff6d0; font-size: clamp(22px, 3.4vh, 38px); }
+#combo.max { color: #fff; text-shadow: 0 2px 0 #8a4a10, 0 0 16px rgba(255, 190, 60, 0.85); }
+#combo.danger { color: #ffb0a8; }
 #combo.pop { animation: pop 0.34s cubic-bezier(0.2, 1.5, 0.4, 1); }
 
 #banner {
@@ -436,6 +452,7 @@ button, input { font-family: inherit; }
   #boss { left: 8%; top: auto; bottom: calc(36% + 36px); width: 84%; height: 28px; }
   #burst { left: 10%; top: auto; bottom: calc(36% + 8px); width: 80%; height: 22px; }
   #combo { left: auto; right: 4%; top: 22%; width: auto; height: auto; }
+  #haul { left: 8%; top: 20%; width: 42%; height: 16px; }
 }
 
 @media (max-height: 520px) and (min-aspect-ratio: 4/3) {
@@ -446,5 +463,5 @@ button, input { font-family: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #combo.pop, #banner, .up.nope, #burst.deny, #burst.ready, .up { animation: none; transition: none; }
+  #combo.pop, #banner, .up.nope, #burst.deny, #burst.ready, #haul.near, .up { animation: none; transition: none; }
 }

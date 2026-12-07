@@ -3,6 +3,7 @@ import {
   isBossWave,
   maxAlive,
   sawNumber,
+  gruntGold,
   sawPower,
   sawSpeed,
   spawnInterval,
@@ -19,6 +20,7 @@ export const ROOM_SIZE = 560;
 const BLOOD = ["#6e1018", "#9d1820", "#d3222c", "#ff5a62"];
 const SPARK = ["#fff4cc", "#ffd56a", "#ffe9a8", "#ffffff"];
 const EMBER = ["#fff4c4", "#ffd24a", "#ff8a1a", "#ff4d12"];
+const CHAIN = [10, 25, 50, 100];
 const DUST = ["#4a3e34", "#6b5a48", "#3a312a", "#7d6a56"];
 const EMERGE = 0.36;
 
@@ -40,6 +42,7 @@ export function createWorld(bus) {
     combo: 0,
     comboTimer: 0,
     bestCombo: 0,
+    haul: 0,
     bosses: 0,
     energy: 100,
     burstT: 0,
@@ -89,6 +92,10 @@ export function createWorld(bus) {
     world.energy = 0;
     world.burstT = PHYSICS.burstDuration;
     world.burstUsed = true;
+    world.comboTimer = Math.max(world.comboTimer, PHYSICS.comboWindow);
+    world.banner = "フィーバー";
+    world.bannerT = 0.85;
+    world.shake = Math.min(1, world.shake + 0.12);
     world.bus.emit("burst");
   };
 
@@ -103,8 +110,15 @@ export function createWorld(bus) {
     }
     world.gold -= cost;
     world.upgrades[id] += 1;
-    if (id === "sawCount") spawnSaw(world);
-    world.shake = Math.min(1, world.shake + 0.06);
+    if (id === "sawCount") {
+      spawnSaw(world);
+      world.banner = "鋸が増えた";
+      world.bannerT = 0.9;
+      world.slowMo = Math.max(world.slowMo, 0.16);
+      world.shake = Math.min(1, world.shake + 0.2);
+    } else {
+      world.shake = Math.min(1, world.shake + 0.06);
+    }
     world.bus.emit("upgrade", { id, level: world.upgrades[id] });
     return true;
   };
@@ -120,8 +134,11 @@ export function createWorld(bus) {
       return;
     }
 
-    world.comboTimer = Math.max(0, world.comboTimer - dt);
-    if (world.comboTimer === 0) world.combo = 0;
+    if (world.burstT > 0) world.comboTimer = PHYSICS.comboWindow;
+    else {
+      world.comboTimer = Math.max(0, world.comboTimer - dt);
+      if (world.comboTimer === 0) world.combo = 0;
+    }
     world.burstT = Math.max(0, world.burstT - dt);
     if (world.burstT <= 0) {
       world.energy = Math.min(100, world.energy + PHYSICS.energyRegen * dt);
@@ -192,6 +209,7 @@ export function applySave(world, data) {
   world.wave = Math.max(1, data.wave || 1);
   world.waveKills = Math.max(0, data.waveKills || 0);
   world.bestCombo = Math.max(0, data.bestCombo || 0);
+  world.haul = Math.max(0, Math.min(PHYSICS.haulNeed, data.haul || 0));
   world.bosses = Math.max(0, data.bosses || 0);
   const up = data.upgrades || {};
   for (const id of Object.keys(world.upgrades)) {
@@ -214,6 +232,7 @@ export function snapshot(world) {
     wave: world.wave,
     waveKills: world.waveKills,
     bestCombo: world.bestCombo,
+    haul: world.haul,
     bosses: world.bosses,
     upgrades: { ...world.upgrades },
     settings: { ...world.settings },
@@ -315,7 +334,7 @@ function makeGoblin(world, type, x, y) {
   };
 }
 
-function spawnGoblin(world) {
+function spawnGoblin(world, type) {
   const room = world.room;
   const w = room.r - room.l;
   const h = room.b - room.t;
@@ -329,7 +348,8 @@ function spawnGoblin(world) {
   }
   const x = room.l + w * u;
   const y = room.t + h * v;
-  const g = makeGoblin(world, rollGoblin(world.wave, Math.random), x, y);
+  const kind = typeof type === "string" ? type : rollGoblin(world.wave, Math.random);
+  const g = makeGoblin(world, kind, x, y);
   const a = Math.random() * Math.PI * 2;
   g.tx = Math.cos(a);
   g.ty = Math.sin(a);
@@ -459,12 +479,15 @@ function collide(world, speed) {
 }
 
 function damage(world, g) {
-  const mul = world.burstT > 0 ? PHYSICS.burstDamage : 1;
+  const crit = !g.boss && Math.random() < (world.burstT > 0 ? PHYSICS.critBurst : PHYSICS.critChance);
+  g.crit = crit;
+  const mul = (world.burstT > 0 ? PHYSICS.burstDamage : 1) * (crit ? PHYSICS.critHit : 1);
   const amount = sawPower(world.upgrades.sawPower) * mul;
   g.hp -= amount;
-  g.flash = 0.09;
-  world.bus.emit("hit", { boss: g.boss });
+  g.flash = crit ? 0.12 : 0.09;
+  world.bus.emit("hit", { boss: g.boss, crit });
   burst(world, g.x, g.y, g.boss ? 10 : 6, BLOOD, g.boss ? 160 : 110, "blood");
+  if (crit) burst(world, g.x, g.y, 5, EMBER, 120, "spark");
   if (Math.random() < 0.45) {
     world.stains.push({
       x: g.x + (Math.random() - 0.5) * 10,
@@ -480,10 +503,24 @@ function damage(world, g) {
     text: Math.max(1, Math.round(amount)).toString(),
     life: 0.35,
     max: 0.35,
-    color: "#ffd0d0",
-    scale: 0.7,
+    color: crit ? "#ffe08a" : "#ffd0d0",
+    scale: crit ? 1.15 : 0.7,
   });
-  world.shake = Math.min(1, world.shake + (g.boss ? 0.03 : 0.01));
+  if (crit && g.hp > 0) {
+    const tick = Math.max(1, Math.round(gruntGold(world.wave) * PHYSICS.critTick));
+    world.gold += tick;
+    world.floaters.push({
+      x: g.x + 10,
+      y: g.y - g.radius - 8,
+      text: `+${tick}`,
+      life: 0.45,
+      max: 0.45,
+      color: "#ffe08a",
+      scale: 0.95,
+    });
+    addHaul(world, PHYSICS.haulPerCrit);
+  }
+  world.shake = Math.min(1, world.shake + (g.boss ? 0.03 : crit ? 0.04 : 0.01));
   if (g.hp <= 0) kill(world, g);
 }
 
@@ -495,13 +532,15 @@ function kill(world, g) {
   world.combo = combo;
   world.comboTimer = PHYSICS.comboWindow;
   if (combo > world.bestCombo) world.bestCombo = combo;
-  const mult = 1 + Math.min(combo, PHYSICS.comboCap) * PHYSICS.comboGold;
+  let mult = 1 + Math.min(combo, PHYSICS.comboCap) * PHYSICS.comboGold;
+  if (g.crit) mult *= PHYSICS.critKill;
+  const coin = g.type === "coin";
   const gain = Math.max(1, Math.round(g.gold * mult));
   world.gold += gain;
   world.totalKills += 1;
   world.energy = Math.min(100, world.energy + (g.boss ? PHYSICS.energyOnBoss : PHYSICS.energyOnKill));
   burst(world, g.x, g.y, g.boss ? 28 : 14, BLOOD, g.boss ? 260 : 180, "blood");
-  burst(world, g.x, g.y, g.boss ? 8 : 3, SPARK, 140, "spark");
+  burst(world, g.x, g.y, coin ? 10 : g.boss ? 8 : 3, coin ? EMBER : SPARK, coin ? 180 : 140, "spark");
   world.stains.push({
     x: g.x,
     y: g.y,
@@ -519,12 +558,29 @@ function kill(world, g) {
     text: `+${gain}`,
     life: 0.7,
     max: 0.7,
-    color: "#ffd56a",
-    scale: combo >= 10 ? 1.35 : 1,
+    color: coin || g.crit ? "#fff0b0" : "#ffd56a",
+    scale: coin ? 1.6 : g.crit ? 1.35 : combo >= 10 ? 1.2 : 1,
   });
-  world.bus.emit("kill", { combo, boss: !!g.boss, gain });
+  world.bus.emit("kill", { combo, boss: !!g.boss, gain, coin, crit: !!g.crit });
   if (world.totalKills < 18) world.hitstop = 0.04;
-  world.shake = Math.min(1, world.shake + (combo > 0 && combo % 10 === 0 ? 0.16 : 0.08));
+  world.shake = Math.min(1, world.shake + (coin ? 0.22 : combo > 0 && combo % 10 === 0 ? 0.14 : 0.08));
+  if (CHAIN.includes(combo)) {
+    const bonus = Math.max(1, Math.round(gruntGold(world.wave) * combo * 0.12));
+    world.gold += bonus;
+    world.banner = `${combo} コンボ`;
+    world.bannerT = 0.85;
+    world.shake = Math.min(1, world.shake + (combo >= 50 ? 0.2 : 0.1));
+    world.floaters.push({
+      x: g.x,
+      y: g.y - g.radius - 16,
+      text: `+${bonus}`,
+      life: 0.8,
+      max: 0.8,
+      color: "#fff6c8",
+      scale: 1.4,
+    });
+    world.bus.emit("chain", { combo });
+  }
 
   if (g.boss) {
     world.boss = null;
@@ -536,12 +592,14 @@ function kill(world, g) {
     world.waveKills = 0;
     world.banner = `WAVE ${world.wave}`;
     world.bannerT = 1.1;
+    addHaul(world, 10);
     world.bus.emit("boss-dead");
     world.bus.emit("wave", { wave: world.wave });
     return;
   }
 
   world.waveKills += 1;
+  addHaul(world, (coin ? PHYSICS.haulPerCoin : PHYSICS.haulPerKill) + (g.crit ? PHYSICS.haulPerCrit : 0));
   if (!world.boss && world.waveKills >= waveKillNeed(world.wave)) {
     world.wave += 1;
     world.waveKills = 0;
@@ -550,6 +608,18 @@ function kill(world, g) {
     world.bus.emit("wave", { wave: world.wave });
     if (isBossWave(world.wave)) spawnBoss(world);
   }
+}
+
+function addHaul(world, amount) {
+  world.haul = Math.min(PHYSICS.haulNeed, world.haul + amount);
+  if (world.haul < PHYSICS.haulNeed) return;
+  world.haul = 0;
+  world.banner = "大漁";
+  world.bannerT = 1.25;
+  world.shake = Math.min(1, world.shake + 0.28);
+  world.slowMo = Math.max(world.slowMo, 0.16);
+  world.bus.emit("haul");
+  for (let i = 0; i < 4; i++) spawnGoblin(world, "coin");
 }
 
 function emergeDust(world, g) {

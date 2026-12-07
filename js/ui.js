@@ -1,4 +1,4 @@
-import { isBossWave, upgradeCost, upgradeMax, waveKillNeed } from "./balance.js";
+import { isBossWave, PHYSICS, upgradeCost, upgradeMax, waveKillNeed } from "./balance.js";
 import { UPGRADES, recommend, waveFlavor } from "./content.js";
 import { formatGold, formatNum } from "./format.js";
 
@@ -16,6 +16,9 @@ export function createUi(world, audio) {
     burstFill: document.querySelector("#burst-fill"),
     burstText: document.querySelector("#burst-text"),
     combo: document.querySelector("#combo"),
+    haul: document.querySelector("#haul"),
+    haulFill: document.querySelector("#haul-fill"),
+    haulText: document.querySelector("#haul-text"),
     shop: document.querySelector("#shop-list"),
     banner: document.querySelector("#banner"),
     pause: document.querySelector("#pause"),
@@ -117,9 +120,17 @@ export function createUi(world, audio) {
     else if (ready) el.burstText.textContent = world.burstUsed ? "準備完了" : coarse ? "タップで加速" : "クリックで加速";
     else el.burstText.textContent = `バースト ${Math.floor(world.energy)}%`;
 
-    if (world.combo >= 5 && world.comboTimer > 0) {
+    const haulRatio = Math.max(0, Math.min(1, world.haul / PHYSICS.haulNeed));
+    el.haulFill.style.width = `${haulRatio * 100}%`;
+    el.haulText.textContent = `大漁 ${Math.floor(haulRatio * 100)}%`;
+    el.haul.classList.toggle("near", haulRatio >= 0.8);
+
+    if (world.combo >= 3 && world.comboTimer > 0) {
       el.combo.hidden = false;
       el.combo.textContent = `${world.combo} コンボ`;
+      el.combo.classList.toggle("hot", world.combo >= 10);
+      el.combo.classList.toggle("max", world.combo >= 50);
+      el.combo.classList.toggle("danger", world.comboTimer < 0.45);
       if (world.combo !== shownCombo) {
         shownCombo = world.combo;
         el.combo.classList.remove("pop");

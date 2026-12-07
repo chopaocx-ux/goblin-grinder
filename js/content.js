@@ -73,6 +73,18 @@ export const GOBLINS = {
     sprite: "brute",
     weight: (wave) => (wave >= 6 ? 10 + Math.min(22, (wave - 6) * 1.4) : 0),
   },
+  coin: {
+    name: "金ゴブリン",
+    hp: 0.55,
+    gold: 5.5,
+    speed: 54,
+    radius: 16,
+    mass: 0.55,
+    scale: 0.92,
+    tint: "#ffd24a",
+    sprite: "grunt",
+    weight: () => 6,
+  },
   boss: {
     name: "巨大ゴブリン",
     hp: 1,
@@ -99,7 +111,7 @@ export function waveFlavor(wave) {
 }
 
 export function rollGoblin(wave, rng) {
-  const ids = ["grunt", "runner", "brute"];
+  const ids = ["grunt", "runner", "brute", "coin"];
   let sum = 0;
   const weights = ids.map((id) => {
     const w = GOBLINS[id].weight(wave);

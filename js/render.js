@@ -8,6 +8,7 @@ const BODY = {
   runner: 24 / 80,
   brute: 40 / 104,
   boss: 33 / 112,
+  coin: 31 / 92,
 };
 
 let floorPattern = null;
@@ -262,6 +263,17 @@ function drawGoblin(ctx, g) {
     ctx.translate(0, (1 - ease) * 4);
     ctx.scale(0.86 + ease * 0.14, 0.86 + ease * 0.14);
   }
+  if (g.type === "coin" && g.alive) {
+    const pulse = 0.55 + Math.sin(g.anim * 9) * 0.45;
+    ctx.save();
+    ctx.globalAlpha = 0.55 * pulse * (emerging ? ease : 1);
+    ctx.strokeStyle = "#ffe08a";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 2, g.radius * 1.15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.fillStyle = "rgba(0,0,0,0.35)";
   ctx.beginPath();
   ctx.ellipse(0, g.radius * 0.72, g.radius * 0.8, g.radius * 0.32, 0, 0, Math.PI * 2);
@@ -291,9 +303,21 @@ function drawGoblin(ctx, g) {
     drawFallbackGoblin(ctx, g, def);
   }
 
+  if (g.type === "coin") {
+    ctx.fillStyle = "#ffe08a";
+    ctx.beginPath();
+    ctx.arc(0, -g.radius * 0.95, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#8a5a18";
+    ctx.font = "700 8px DotGothic16, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("G", 0, -g.radius * 0.95 + 3);
+  }
   if (g.alive && g.flash > 0) {
     ctx.globalCompositeOperation = "lighter";
-    ctx.fillStyle = `rgba(255,230,230,${Math.min(0.8, g.flash * 7)})`;
+    ctx.fillStyle = g.type === "coin"
+      ? `rgba(255, 210, 80, ${Math.min(0.85, g.flash * 7)})`
+      : `rgba(255,230,230,${Math.min(0.8, g.flash * 7)})`;
     ctx.beginPath();
     ctx.arc(0, 0, g.radius * 0.9, 0, Math.PI * 2);
     ctx.fill();
@@ -310,7 +334,7 @@ function drawGoblin(ctx, g) {
     const ratio = Math.max(0, g.hp / g.maxHp);
     ctx.fillStyle = "rgba(0,0,0,0.5)";
     ctx.fillRect(g.x - 12, g.y - g.radius - 10, 24, 3);
-    ctx.fillStyle = g.type === "brute" ? "#e6b34d" : "#d4282e";
+    ctx.fillStyle = g.type === "coin" ? "#ffe08a" : g.type === "brute" ? "#e6b34d" : "#d4282e";
     ctx.fillRect(g.x - 12, g.y - g.radius - 10, 24 * ratio, 3);
   }
 }

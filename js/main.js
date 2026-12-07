@@ -25,7 +25,13 @@ const ui = createUi(world, audio);
 bus.on("hit", (e) => audio.play("hit", e.boss ? 0.82 : 0.96 + Math.random() * 0.1));
 bus.on("kill", (e) => {
   audio.play(e.boss ? "bossDead" : "death", 0.94 + Math.random() * 0.12);
-  if (!e.boss && e.combo >= 5 && (e.combo % 5 === 0 || e.combo === 5)) audio.play("combo");
+  if (e.coin) audio.play("combo", 0.86);
+  else if (!e.boss && e.combo >= 5 && (e.combo % 5 === 0 || e.combo === 5)) audio.play("combo");
+});
+bus.on("chain", () => audio.play("combo", 1.08));
+bus.on("haul", () => {
+  audio.play("combo", 0.82);
+  audio.play("wave", 1.08);
 });
 bus.on("upgrade", () => audio.play("upgrade"));
 bus.on("burst", () => audio.play("burst"));
