@@ -14,32 +14,92 @@
     <div id="arena">
       <canvas id="stain"></canvas>
       <canvas id="view"></canvas>
+      <div id="slot" aria-hidden="true">
+        <i class="lamp left"></i>
+        <i class="lamp right"></i>
+        <div class="reel"><img alt=""><span>7</span></div>
+        <div class="reel"><img alt=""><span>刃</span></div>
+        <div class="reel"><img alt=""><span>貨</span></div>
+      </div>
       <div id="banner" hidden></div>
     </div>
 
     <div id="exp" class="hud"><div class="bar"><i id="exp-fill"></i><span id="exp-text">次のウェーブ 0%</span></div></div>
-    <div id="stats" class="hud"><span>💀 <b id="kills">0</b></span><span>🪙 <b id="gold">0G</b></span></div>
-    <div id="wave" class="hud"><span id="wave-label">WAVE 1  薄暗い石室</span></div>
+    <div id="stats" class="hud">
+      <div id="stats-row">
+        <span>💀 <b id="kills">0</b></span>
+        <span>🪙 <b id="gold">0G</b></span>
+        <span id="wave-label">WAVE 1  薄暗い石室</span>
+      </div>
+    </div>
     <button id="menu-btn" class="hud" type="button" aria-label="設定">⚙</button>
 
+    <div id="works" class="hud" hidden>
+      <button id="act-push" type="button"></button>
+      <button id="act-hold" type="button" hidden></button>
+      <i id="front-bar" hidden><b></b></i>
+      <button id="act-mill" type="button" hidden></button>
+      <button id="act-king" type="button" hidden></button>
+      <button id="act-home" type="button" hidden></button>
+    </div>
+    <div id="mill" hidden>
+      <h2></h2>
+      <button id="mill-burn" type="button"></button>
+      <ol id="mill-line">
+        <li data-stage="1"><b></b></li>
+        <li data-stage="2"><b></b></li>
+        <li data-stage="3"><b></b></li>
+        <li data-stage="4"><b></b></li>
+        <li data-stage="5"><b></b></li>
+      </ol>
+      <p id="mill-stock"></p>
+    </div>
+
+    <aside id="phase-shop" class="hud">
+      <h2>ゴブリンハート <b id="hearts">0</b></h2>
+      <div id="phase-row">
+        <button id="phase-buy" type="button"><img alt="" width="28" height="28"><span><b></b><i></i></span></button>
+        <div id="phase-shadow" aria-hidden="true"></div>
+      </div>
+    </aside>
+
     <aside id="shop" class="hud">
-      <h2>強化<small>刃を研ぐ</small></h2>
+      <h2>強化</h2>
       <div id="shop-list"></div>
     </aside>
 
-    <div id="boss" class="hud" hidden>
-      <div class="gauge"><i id="boss-fill"></i><span id="boss-text">巨大ゴブリン</span></div>
+    <div id="boss" class="hud">
+      <div class="gauge"><i id="boss-fill"></i><span id="boss-text">BOSS</span></div>
     </div>
-    <div id="burst" class="hud">
-      <div class="gauge"><i id="burst-fill"></i><span id="burst-text">クリックで加速</span></div>
-    </div>
-    <div id="haul" class="hud"><div class="gauge"><i id="haul-fill"></i><span id="haul-text">大漁</span></div></div>
     <div id="combo" class="hud" hidden>0 コンボ</div>
+
+    <div id="result" hidden>
+      <div class="sheet">
+        <h2>討伐完了</h2>
+        <dl>
+          <div><dt>時間</dt><dd id="result-time"></dd></div>
+          <div><dt>WAVE</dt><dd id="result-wave"></dd></div>
+          <div><dt>キル</dt><dd id="result-kills"></dd></div>
+          <div><dt>ゴールド</dt><dd id="result-gold"></dd></div>
+        </dl>
+        <button id="result-reset" type="button">最初から</button>
+        <div id="result-confirm" hidden>
+          <p>ここまでの強化が消える。</p>
+          <div class="row">
+            <button id="result-reset-no" type="button">戻る</button>
+            <button id="result-reset-yes" type="button">最初から</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div id="pause" hidden>
       <div class="sheet">
         <h2>設定</h2>
-        <label>効果音 <input id="vol" type="range" min="0" max="100" value="85"></label>
+        <label>フィールド <input id="vol-field" type="range" min="0" max="100" value="85"></label>
+        <label>システム <input id="vol-system" type="range" min="0" max="100" value="85"></label>
+        <label>フィーバー <input id="vol-fever" type="range" min="0" max="100" value="85"></label>
+        <label>ＢＧＭ <input id="vol-bgm" type="range" min="0" max="100" value="70"></label>
         <label>音を消す <input id="mute" type="checkbox"></label>
         <label>画面の揺れ <input id="shake" type="checkbox" checked></label>
         <div class="row">

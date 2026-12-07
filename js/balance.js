@@ -5,19 +5,15 @@
  *  ~8秒   回転速度。一本の鋸が獲物に届くようになる
  *  ~30秒  鋸が2枚。交差した瞬間が最初の山
  *  ~70秒  切断力か出現。ゴブリンが画面に残り始める
- *  ~2.5分 WAVE 5。巨大ゴブリン。バーストを温存すると楽
+ *  ~2.5分 WAVE 5。BOSS
  *  ~8分   WAVE 10。鋸は4枚前後。数値はKに乗る
  *  それ以降はコストの指数がキル収入に勝ち、出現と枚数で取り返す
  */
 
 export const PHYSICS = {
   hitInterval: 0.2,
-  burstDuration: 2.25,
   burstSpeed: 2.2,
   burstDamage: 1.35,
-  energyRegen: 13,
-  energyOnKill: 6,
-  energyOnBoss: 28,
   comboWindow: 1.8,
   comboGold: 0.04,
   comboCap: 100,
@@ -26,23 +22,55 @@ export const PHYSICS = {
   critHit: 1.6,
   critKill: 2,
   critTick: 0.22,
-  haulNeed: 100,
-  haulPerKill: 2,
-  haulPerCrit: 2,
-  haulPerCoin: 8,
+  slotGap: 0.45,
+  slotChargeMax: 12,
+  slotChance: 0.025,
+  slotChanceStep: 0.015,
+  rainChance: 0.085,
+  superChance: 0.007,
+  superChanceStep: 0.03,
+  superChanceCap: 10,
+  rainGold: 22,
+  feverLead: 0.48,
+  feverDuration: 26.54,
+  /** fever_hit の音が切れる時刻（開始から）。通常フィーバーはこの 1 秒後に終わる。 */
+  feverCut: 26.28,
+  superDuration: 60.4,
+  /** fever_super の最後の大きな音。この後は余韻だけで、刺突はここに合わせる。 */
+  superSongEnd: 54.9,
+  superSpeed: 2.8,
+  superDamage: 1.7,
+  superCrit: 0.28,
+  traitCost: 80,
+  plunderGold: 1.75,
+  /** 討伐を開けたあと、ゴールドで買う。40分台の山をひとつ使う想定。 */
+  heroCost: 100_000_000,
   sawRadius: 20,
   sawMass: 2.6,
 };
 
 const COST = {
-  sawSpeed: [12, 1.48, 20],
-  sawCount: [40, 1.72, 12],
-  sawPower: [22, 1.52, 25],
-  spawnRate: [30, 1.56, 14],
+  sawSpeed: [12, 1.44, 60],
+  sawCount: [40, 1.66, 32],
+  sawPower: [22, 1.48, 70],
+  spawnRate: [30, 1.52, 44],
 };
 
-export function upgradeMax(id) {
-  return COST[id][2];
+/** 部屋だけの上限が、以前の最終値。施設を開けるたびにその先が買える。 */
+const PHASE_CAP = {
+  sawSpeed: [20, 28, 36, 44, 52, 60],
+  sawCount: [12, 16, 20, 24, 28, 32],
+  sawPower: [25, 34, 43, 52, 61, 70],
+  spawnRate: [14, 20, 26, 32, 38, 44],
+};
+
+export function upgradeMax(id, phase) {
+  const abs = COST[id][2];
+  if (phase == null) return abs;
+  const row = PHASE_CAP[id];
+  if (!row) return abs;
+  const i = Math.max(0, Math.min(row.length - 1, (phase | 0) - 1));
+  return row[i];
 }
 
 export function upgradeCost(id, level) {
@@ -55,11 +83,11 @@ export function sawSpeed(level) {
 }
 
 export function sawPower(level) {
-  return 6 * Math.pow(1.17, level);
+  return 6 * Math.pow(1.2, level);
 }
 
 export function sawNumber(level) {
-  return 1 + level;
+  return level;
 }
 
 export function spawnMult(level) {
@@ -72,7 +100,7 @@ export function waveKillNeed(wave) {
 }
 
 export function gruntHp(wave) {
-  return 6 * Math.pow(1.16, wave - 1);
+  return 6 * Math.pow(1.14, wave - 1);
 }
 
 export function gruntGold(wave) {
@@ -89,7 +117,7 @@ export function maxAlive(wave, level) {
 }
 
 export function bossHp(wave) {
-  return gruntHp(wave) * (14 + wave * 0.45);
+  return gruntHp(wave) * (14 + wave * 0.36);
 }
 
 export function bossGold(wave) {
@@ -97,7 +125,7 @@ export function bossGold(wave) {
 }
 
 export function isBossWave(wave) {
-  return wave > 0 && wave % 5 === 0;
+  return wave > 1 && wave % 2 === 0;
 }
 
 export function balanceReport() {
